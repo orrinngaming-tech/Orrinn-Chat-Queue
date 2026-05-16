@@ -43,6 +43,7 @@
             background-color: var(--panel); border: 1px solid var(--border);
             border-radius: 8px; display: flex; flex-direction: column;
             padding: 15px; flex: 1; min-width: 0; overflow: hidden;
+            box-sizing: border-box; /* Fixes boundary calculations */
         }
 
         .container:not(.horizontal-layout) #pane-1 { flex: 1.2; }
@@ -54,8 +55,10 @@
         .content-area { 
             flex-grow: 1; overflow-y: auto; font-size: 1rem; 
             word-break: break-word; overflow-x: hidden;     
+            width: 100%; /* Keeps everything contained to prevent side-scrolling */
+            box-sizing: border-box;
         }
-        .chat-msg { margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; width: 100%; }
+        .chat-msg { margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; width: 100%; box-sizing: border-box; }
         .timestamp { font-size: 0.75rem; color: #888; display: block; margin-bottom: 2px; }
         .hide-chat-time #area-1 .timestamp { display: none !important; }
 
@@ -211,16 +214,38 @@
             area2.prepend(div); 
         };
 
-        client.on('Twitch.Follow', (d) => logEvent(`💖 ${d.data.user_name} followed!`));
-        client.on('Twitch.Subscription', (d) => logEvent(`💜 ${d.data.user_name} subbed!`));
-        client.on('Twitch.GiftSubscription', (d) => logEvent(`🎁 ${d.data.user_name} gifted a sub!`));
-        client.on('Twitch.GiftBomb', (d) => logEvent(`💣 ${d.data.user_name} gifted ${d.data.gifts} subs!`));
-        client.on('Twitch.Raid', (d) => logEvent(`⚔️ ${d.data.from_broadcaster_user_name} raided!`, `${d.data.viewers} viewers`));
-        client.on('Twitch.RewardRedemption', (d) => logEvent(`🟡 ${d.data.reward.title}`, `By ${d.data.user_name} ${d.data.user_input ? `: "${d.data.user_input}"` : ""}`));
-        client.on('Twitch.Cheer', (d) => logEvent(`✨ ${d.data.user_name} cheered ${d.data.bits} bits!`, d.data.message));
+        // Standardized name parsing to handle different Streamer.bot payload property types safely
+        client.on('Twitch.Follow', (d) => {
+            const name = d.data.displayName || d.data.userName || d.data.user_name;
+            logEvent(`💖 ${name} followed!`);
+        });
+        client.on('Twitch.Subscription', (d) => {
+            const name = d.data.displayName || d.data.userName || d.data.user_name;
+            logEvent(`💜 ${name} subbed!`);
+        });
+        client.on('Twitch.GiftSubscription', (d) => {
+            const name = d.data.displayName || d.data.userName || d.data.user_name || d.data.recipientDisplayName;
+            logEvent(`🎁 ${name} gifted a sub!`);
+        });
+        client.on('Twitch.GiftBomb', (d) => {
+            const name = d.data.displayName || d.data.userName || d.data.user_name;
+            logEvent(`💣 ${name} gifted ${d.data.gifts} subs!`);
+        });
+        client.on('Twitch.Raid', (d) => {
+            const name = d.data.from_broadcaster_user_display_name || d.data.from_broadcaster_user_name;
+            logEvent(`⚔️ ${name} raided!`, `${d.data.viewers} viewers`);
+        });
+        client.on('Twitch.RewardRedemption', (d) => {
+            const name = d.data.displayName || d.data.userName || d.data.user_name;
+            logEvent(`🟡 ${d.data.reward.title}`, `By ${name} ${d.data.user_input ? `: "${d.data.user_input}"` : ""}`);
+        });
+        client.on('Twitch.Cheer', (d) => {
+            const name = d.data.displayName || d.data.userName || d.data.user_name;
+            logEvent(`✨ ${name} cheered ${d.data.bits} bits!`, d.data.message);
+        });
         client.on('Twitch.HypeTrainBegin', (d) => logEvent(`🚂 Hype Train Started!`, `Level ${d.data.level}`));
         client.on('Twitch.ShoutoutCreated', (d) => logEvent(`📢 Shoutout!`, `To ${d.data.to_broadcaster_user_name}`));
-        client.on('Twitch.Announcement', (d) => { if (d.data.message.toLowerCase().includes('streak')) logEvent(`🔥 Stream Streak!`, d.data.message); });
+        client.on('Twitch.Announcement', (d) => { if (d.data.message && d.data.message.toLowerCase().includes('streak')) logEvent(`🔥 Stream Streak!`, d.data.message); });
     </script>
 </body>
 </html>

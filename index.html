@@ -43,7 +43,7 @@
             background-color: var(--panel); border: 1px solid var(--border);
             border-radius: 8px; display: flex; flex-direction: column;
             padding: 15px; flex: 1; min-width: 0; overflow: hidden;
-            box-sizing: border-box; /* Fixes boundary calculations */
+            box-sizing: border-box;
         }
 
         .container:not(.horizontal-layout) #pane-1 { flex: 1.2; }
@@ -55,7 +55,8 @@
         .content-area { 
             flex-grow: 1; overflow-y: auto; font-size: 1rem; 
             word-break: break-word; overflow-x: hidden;     
-            width: 100%; /* Keeps everything contained to prevent side-scrolling */
+            width: 100%;
+            max-width: 100%; /* Hard stops any micro-overflow issues */
             box-sizing: border-box;
         }
         .chat-msg { margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; width: 100%; box-sizing: border-box; }
@@ -110,6 +111,11 @@
             onConnect: () => {
                 document.getElementById('status-indicator').innerText = 'Connected';
                 document.getElementById('status-indicator').style.color = '#00ff00';
+                
+                // EXPLICIT EVENT SUBSCRIPTIONS: Instructs Streamer.bot to actively stream these events to the layout
+                client.subscribe({
+                    'Twitch': ['Follow', 'Subscription', 'GiftSubscription', 'GiftBomb', 'Raid', 'RewardRedemption', 'Cheer', 'HypeTrainBegin', 'ShoutoutCreated', 'Announcement']
+                });
             }
         });
 
@@ -214,37 +220,36 @@
             area2.prepend(div); 
         };
 
-        // Standardized name parsing to handle different Streamer.bot payload property types safely
         client.on('Twitch.Follow', (d) => {
-            const name = d.data.displayName || d.data.userName || d.data.user_name;
+            const name = d.data.displayName || d.data.userName || d.data.user_name || d.data.user_display_name;
             logEvent(`💖 ${name} followed!`);
         });
         client.on('Twitch.Subscription', (d) => {
-            const name = d.data.displayName || d.data.userName || d.data.user_name;
+            const name = d.data.displayName || d.data.userName || d.data.user_name || d.data.user_display_name;
             logEvent(`💜 ${name} subbed!`);
         });
         client.on('Twitch.GiftSubscription', (d) => {
-            const name = d.data.displayName || d.data.userName || d.data.user_name || d.data.recipientDisplayName;
+            const name = d.data.displayName || d.data.userName || d.data.user_name || d.data.recipientDisplayName || d.data.user_display_name;
             logEvent(`🎁 ${name} gifted a sub!`);
         });
         client.on('Twitch.GiftBomb', (d) => {
-            const name = d.data.displayName || d.data.userName || d.data.user_name;
+            const name = d.data.displayName || d.data.userName || d.data.user_name || d.data.user_display_name;
             logEvent(`💣 ${name} gifted ${d.data.gifts} subs!`);
         });
         client.on('Twitch.Raid', (d) => {
-            const name = d.data.from_broadcaster_user_display_name || d.data.from_broadcaster_user_name;
-            logEvent(`⚔️ ${name} raided!`, `${d.data.viewers} viewers`);
+            const name = d.data.fromBroadcasterUserDisplayName || d.data.fromBroadcasterUserName || d.data.from_broadcaster_user_display_name || d.data.from_broadcaster_user_name;
+            logEvent(`⚔️ ${name} raided!`, `${d.data.viewers || d.data.viewerCount || 0} viewers`);
         });
         client.on('Twitch.RewardRedemption', (d) => {
-            const name = d.data.displayName || d.data.userName || d.data.user_name;
+            const name = d.data.displayName || d.data.userName || d.data.user_name || d.data.user_display_name;
             logEvent(`🟡 ${d.data.reward.title}`, `By ${name} ${d.data.user_input ? `: "${d.data.user_input}"` : ""}`);
         });
         client.on('Twitch.Cheer', (d) => {
-            const name = d.data.displayName || d.data.userName || d.data.user_name;
+            const name = d.data.displayName || d.data.userName || d.data.user_name || d.data.user_display_name;
             logEvent(`✨ ${name} cheered ${d.data.bits} bits!`, d.data.message);
         });
         client.on('Twitch.HypeTrainBegin', (d) => logEvent(`🚂 Hype Train Started!`, `Level ${d.data.level}`));
-        client.on('Twitch.ShoutoutCreated', (d) => logEvent(`📢 Shoutout!`, `To ${d.data.to_broadcaster_user_name}`));
+        client.on('Twitch.ShoutoutCreated', (d) => logEvent(`📢 Shoutout!`, `To ${d.data.to_broadcaster_user_name || d.data.toBroadcasterUserName}`));
         client.on('Twitch.Announcement', (d) => { if (d.data.message && d.data.message.toLowerCase().includes('streak')) logEvent(`🔥 Stream Streak!`, d.data.message); });
     </script>
 </body>

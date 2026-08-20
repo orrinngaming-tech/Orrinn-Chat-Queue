@@ -113,23 +113,9 @@
         document.getElementById('status-indicator').style.color = '#00ff00';
         
         // EXPLICIT EVENT SUBSCRIPTIONS
-        client.subscribe({
-            'twitch': [
-                'ChatMessage', // Added for Streamer.bot v1.0.7+
-                'Follow', 
-                'Subscription', 
-                'GiftSubscription', 
-                'GiftBomb', 
-                'Raid', 
-                'RewardRedemption', 
-                'Cheer', 
-                'HypeTrainBegin', 
-                'ShoutoutCreated', 
-                'Announcement'
-            ]
+client.subscribe('*');
+            }
         });
-    }
-});
 
         function formatEmotes(message, emotes) {
             if (!emotes || emotes.length === 0) return message;

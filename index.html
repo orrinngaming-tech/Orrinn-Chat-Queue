@@ -108,16 +108,28 @@
         if (!settings.showTime) body.classList.add('hide-chat-time');
 
         const client = new StreamerbotClient({
-            onConnect: () => {
-                document.getElementById('status-indicator').innerText = 'Connected';
-                document.getElementById('status-indicator').style.color = '#00ff00';
-                
-                // EXPLICIT EVENT SUBSCRIPTIONS: Instructs Streamer.bot to actively stream these events to the layout
-                client.subscribe({
-                    'Twitch': ['Follow', 'Subscription', 'GiftSubscription', 'GiftBomb', 'Raid', 'RewardRedemption', 'Cheer', 'HypeTrainBegin', 'ShoutoutCreated', 'Announcement']
-                });
-            }
+    onConnect: () => {
+        document.getElementById('status-indicator').innerText = 'Connected';
+        document.getElementById('status-indicator').style.color = '#00ff00';
+        
+        // EXPLICIT EVENT SUBSCRIPTIONS
+        client.subscribe({
+            'Twitch': [
+                'ChatMessage', // Added for Streamer.bot v1.0.7+
+                'Follow', 
+                'Subscription', 
+                'GiftSubscription', 
+                'GiftBomb', 
+                'Raid', 
+                'RewardRedemption', 
+                'Cheer', 
+                'HypeTrainBegin', 
+                'ShoutoutCreated', 
+                'Announcement'
+            ]
         });
+    }
+});
 
         function formatEmotes(message, emotes) {
             if (!emotes || emotes.length === 0) return message;

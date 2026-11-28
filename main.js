@@ -1,6 +1,6 @@
 /**
- * main.js - Streamer Dashboard Logic
- * Corrected for v1.x event naming
+- main.js - Streamer Dashboard Logic
+- Corrected for v1.x event naming & v1.0.7+ payloads
  */
 
 const client = new StreamerbotClient({
@@ -18,6 +18,11 @@ client.on('connected', () => {
         statusIndicator.innerText = 'Connected';
         statusIndicator.style.color = '#00ff00'; 
     }
+
+    // Explicitly subscribe to Twitch ChatMessage events for v1.0.7+
+    client.subscribe({
+        Twitch: ['ChatMessage']
+    });
 });
 
 client.on('disconnected', () => {
@@ -29,12 +34,22 @@ client.on('disconnected', () => {
 });
 
 // Subscription for Twitch messages
-client.on('Twitch.ChatMessage', (data) => {
-    const { displayName, message } = data.data;
+client.on('Twitch.ChatMessage', (payload) => {
+    // Handle both pre-1.0 and v1.0.7+ payload structures
+    const eventData = payload.data || payload;
+    const msgObj = eventData.message || eventData;
+    
+    const displayName = msgObj.displayName || eventData.user?.name || 'User';
+    const rawText = typeof msgObj.message === 'string' 
+        ? msgObj.message 
+        : (msgObj.message?.text || msgObj.text || '');
+
+    if (!rawText) return;
+
     const chatArea = document.getElementById('live-chat');
     if (chatArea) {
         const msgElement = document.createElement('p');
-        msgElement.innerHTML = `<strong>${displayName}:</strong> ${message}`;
+        msgElement.innerHTML = `<strong>${displayName}:</strong> ${rawText}`;
         chatArea.prepend(msgElement);
     }
 });

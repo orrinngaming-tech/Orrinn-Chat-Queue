@@ -148,10 +148,11 @@
             return (badges || []).map(b => `<img class="badge-icon" src="${b.imageUrl || b.url}">`).join('');
         }
 
-        client.on('Twitch.ChatMessage', (payload) => {
+client.on('Twitch.ChatMessage', (payload) => {
             // Handle both pre-1.0 and v1.0.7+ payload structures
             const eventData = payload.data || payload;
             const msgObj = eventData.message || eventData;
+            const userObj = eventData.user || msgObj;
             
             // Extract raw text safely whether it's a string or a nested object
             const rawText = typeof msgObj.message === 'string' 
@@ -163,8 +164,10 @@
             const lowerText = rawText.toLowerCase().trim();
             const args = lowerText.split(' ');
             
-            const isBroadcaster = msgObj.isBroadcaster || msgObj.role === 4 || msgObj.username?.toLowerCase() === 'orrinn';
-            const isMod = msgObj.isModerator || msgObj.role >= 3 || isBroadcaster;
+            const username = userObj.login || userObj.username || msgObj.username || '';
+            const displayName = userObj.name || userObj.displayName || msgObj.displayName || username || 'User';
+            const isBroadcaster = userObj.isBroadcaster || userObj.role === 4 || msgObj.isBroadcaster || username.toLowerCase() === 'orrinn';
+            const isMod = userObj.isModerator || userObj.role >= 3 || msgObj.isModerator || isBroadcaster;
             
             const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -210,10 +213,10 @@
                 }
             }
 
-            const emoteHtml = formatEmotes(rawText, msgObj.emotes || []);
-            const badgeHtml = formatBadges(msgObj.badges);
-            const userColor = msgObj.color || '#bb86fc';
-            const baseContent = `<span class="timestamp">${timeStr}</span>${badgeHtml}<span class="user-name" style="color:${userColor}">${msgObj.displayName}:</span> `;
+            const emoteHtml = formatEmotes(rawText, msgObj.emotes || eventData.emotes || []);
+            const badgeHtml = formatBadges(userObj.badges || msgObj.badges);
+            const userColor = userObj.color || msgObj.color || '#bb86fc';
+            const baseContent = `<span class="timestamp">${timeStr}</span>${badgeHtml}<span class="user-name" style="color:${userColor}">${displayName}:</span> `;
 
             const chatDiv = document.createElement('div');
             chatDiv.className = 'chat-msg';

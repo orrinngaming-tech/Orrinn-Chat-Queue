@@ -108,12 +108,28 @@
         if (!settings.showTime) body.classList.add('hide-chat-time');
 
         const client = new StreamerbotClient({
-    onConnect: () => {
-        document.getElementById('status-indicator').innerText = 'Connected';
-        document.getElementById('status-indicator').style.color = '#00ff00';
-        
-        // EXPLICIT EVENT SUBSCRIPTIONS
-client.subscribe('*');
+            host: '127.0.0.1',
+            port: 8080,
+            onConnect: (data) => {
+                document.getElementById('status-indicator').innerText = 'Connected';
+                document.getElementById('status-indicator').style.color = '#00ff00';
+
+                // Updated v1.x explicit subscription syntax
+                client.subscribe({
+                    Twitch: [
+                        'ChatMessage',
+                        'Follow',
+                        'Subscription',
+                        'GiftSubscription',
+                        'GiftBomb',
+                        'Raid',
+                        'RewardRedemption',
+                        'Cheer',
+                        'HypeTrainBegin',
+                        'ShoutoutCreated',
+                        'Announcement'
+                    ]
+                });
             }
         });
 
@@ -132,11 +148,18 @@ client.subscribe('*');
             return (badges || []).map(b => `<img class="badge-icon" src="${b.imageUrl || b.url}">`).join('');
         }
 
-        client.on('Twitch.ChatMessage', (data) => {
-            const msgObj = data.data.message;
-            if (!msgObj) return;
+        client.on('Twitch.ChatMessage', (payload) => {
+            // Handle both pre-1.0 and v1.0.7+ payload structures
+            const eventData = payload.data || payload;
+            const msgObj = eventData.message || eventData;
+            
+            // Extract raw text safely whether it's a string or a nested object
+            const rawText = typeof msgObj.message === 'string' 
+                ? msgObj.message 
+                : (msgObj.message?.text || msgObj.text || '');
 
-            const rawText = msgObj.message.toString();
+            if (!rawText) return;
+
             const lowerText = rawText.toLowerCase().trim();
             const args = lowerText.split(' ');
             
